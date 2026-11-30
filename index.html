@@ -1,0 +1,1101 @@
+<!doctype html>
+
+<html lang="es">
+
+<head>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>PROVEEDORA OC | Compras móvil</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#172033;--muted:#667085;--line:#e5e9f0;--blue:#2457d6;--blue2:#eaf0ff;--green:#137a4b;--red:#b42318;--amber:#946200}
+
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px/1.45 Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--ink)}
+
+header{background:#101828;color:#fff;padding:18px 26px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+
+.brand{font-weight:800;letter-spacing:.08em}.brand small{display:block;font-weight:500;color:#b9c4d6;letter-spacing:0;font-size:12px;margin-top:3px}
+
+.wrap{max-width:1440px;margin:26px auto;padding:0 20px}.top{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}
+
+h1{font-size:24px;margin:0 0 4px}.sub{color:var(--muted)}.pill{border-radius:999px;padding:6px 10px;background:#e8f7ef;color:var(--green);font-size:12px;font-weight:700}
+
+.layout{display:grid;grid-template-columns:330px 1fr;gap:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 2px 8px #10182808}
+
+h2{font-size:16px;margin:0 0 14px}.field{margin:13px 0}.field label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px}
+
+select,input[type=date],input[type=text]{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+
+.drop{border:1.5px dashed #98a2b3;border-radius:12px;padding:24px 12px;text-align:center;background:#fafbff;cursor:pointer}.drop:hover{border-color:var(--blue);background:#f5f8ff}.drop strong{display:block;margin:6px 0}.drop span{color:var(--muted);font-size:12px}
+
+button{border:0;border-radius:9px;padding:10px 14px;font:700 13px inherit;cursor:pointer;background:var(--blue);color:white}button.secondary{background:#eef2f7;color:#344054}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+.note{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:11px;color:#475467;font-size:12px;margin-top:12px}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.stat{border:1px solid var(--line);border-radius:11px;padding:12px}.stat b{display:block;font-size:22px}.stat span{font-size:11px;color:var(--muted)}
+
+.status{padding:10px 12px;border-radius:9px;margin:12px 0;font-size:13px;display:none}.status.ok{display:block;background:#ecfdf3;color:#067647}.status.warn{display:block;background:#fffaeb;color:#946200}.status.err{display:block;background:#fef3f2;color:#b42318}
+
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:1050px;background:white}th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-size:12px}th{background:#f8fafc;color:#475467;position:sticky;top:0;z-index:1}td.num{text-align:right;font-variant-numeric:tabular-nums}tr:last-child td{border-bottom:0}.muted{color:var(--muted)}.tag{font-size:10px;border-radius:99px;padding:3px 7px;background:#f2f4f7;color:#475467}.empty{text-align:center;padding:42px;color:var(--muted)}
+
+footer{color:var(--muted);font-size:11px;margin:14px 2px}
+
+@media(max-width:900px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.top{align-items:start;flex-direction:column}}
+
+
+.auth-overlay{position:fixed;inset:0;background:#f4f6fa;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:min(420px,100%);background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:0 12px 40px #10182818}
+.auth-card h1{font-size:22px;margin:0 0 6px}.auth-card p{color:var(--muted);margin:0 0 18px}
+.auth-card input{width:100%;padding:12px;border:1px solid #d0d5dd;border-radius:9px;font:inherit}
+.auth-card label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 6px}
+.auth-card button{width:100%;margin-top:16px;padding:12px}
+.auth-message{font-size:13px;margin-top:12px;display:none;padding:10px;border-radius:8px}
+.auth-message.err{display:block;background:#fef3f2;color:#b42318}
+.auth-message.ok{display:block;background:#ecfdf3;color:#067647}
+.session-info{display:flex;align-items:center;gap:10px;color:#d0d5dd;font-size:12px}
+.session-info button{background:#344054;padding:7px 10px}
+
+
+.navtabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
+.navtabs button{background:#eef2f7;color:#344054}
+.navtabs button.active{background:var(--blue);color:#fff}
+.panel-hidden{display:none!important}
+.searchbar{display:grid;grid-template-columns:minmax(220px,1fr) 220px auto;gap:10px;margin:12px 0}
+.searchbar input,.searchbar select{width:100%;padding:11px 12px;border:1px solid #d0d5dd;border-radius:9px;background:#fff;color:var(--ink);font:inherit}
+.order-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.history-tools{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:10px;margin:12px 0}.history-tools input{padding:11px 12px;border:1px solid #d0d5dd;border-radius:9px;font:inherit}.order-detail{margin-top:16px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fbfcfe}.new-order-section{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.history-action{padding:7px 10px}.detail-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.qty-input{width:86px;padding:7px;border:1px solid #d0d5dd;border-radius:7px}.order-total{display:flex;gap:18px;justify-content:flex-end;flex-wrap:wrap;padding:14px;background:#f8fafc;border-radius:10px;margin-top:12px}.order-total b{font-size:18px}@media(max-width:900px){.order-grid{grid-template-columns:1fr}}
+.price-table{min-width:1100px}
+@media(max-width:900px){.searchbar{grid-template-columns:1fr}}
+
+
+/* ===== Optimización móvil Android (base adaptable también a iOS) ===== */
+@media (max-width: 640px) {
+  body{font-size:15px;padding-bottom:18px}
+  header{padding:13px 15px;align-items:flex-start;flex-direction:column;gap:9px}
+  .brand{font-size:16px}.brand small{font-size:11px}
+  .session-info{width:100%;justify-content:space-between;flex-wrap:wrap}
+  .wrap{margin:12px auto;padding:0 10px}
+  .card{padding:13px;border-radius:13px}
+  h1{font-size:21px} h2{font-size:16px}
+  .top{gap:10px;margin-bottom:13px}
+  .top>button{width:100%;min-height:46px}
+  .navtabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;position:sticky;top:0;z-index:20;background:var(--bg);padding:7px 0;margin-bottom:12px}
+  .navtabs button{min-height:44px;padding:10px 7px;font-size:12px}
+  button{min-height:44px;padding:11px 14px;font-size:14px;touch-action:manipulation}
+  input,select{min-height:46px;font-size:16px!important}
+  .field{margin:10px 0}
+  .layout,.order-grid{grid-template-columns:1fr;gap:12px}
+  .stats{grid-template-columns:1fr 1fr;gap:7px}
+  .stat{padding:9px}.stat b{font-size:19px}
+  .searchbar,.history-tools{grid-template-columns:1fr;gap:8px}
+  .history-tools button{width:100%}
+  .tablewrap{overflow:visible;border:0;background:transparent}
+  /* Catálogo de precios: conserva desplazamiento horizontal para sus muchas columnas */
+  #queryPanel .tablewrap{overflow-x:auto;border:1px solid var(--line);background:#fff}
+  #queryPanel .price-table{min-width:900px}
+  /* Historial y productos de la orden se convierten en tarjetas */
+  #ordersPanel .tablewrap{overflow:visible}
+  #ordersPanel table,#ordersPanel table[style]{min-width:0!important;width:100%;border-collapse:separate;border-spacing:0 9px;background:transparent}
+  #ordersPanel thead{display:none}
+  #ordersPanel tbody{display:block;width:100%}
+  #ordersPanel tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:9px;box-shadow:0 1px 3px #1018280a}
+  #ordersPanel tbody td{display:block;white-space:normal;border:0;padding:2px 0;font-size:13px;min-width:0;overflow-wrap:anywhere}
+  #ordersPanel tbody td:nth-child(1){font-weight:800;color:var(--blue);font-size:14px}
+  #ordersPanel tbody td:nth-child(2){grid-column:1/-1;color:var(--muted)}
+  #ordersPanel tbody td:nth-child(3){font-weight:700}
+  #ordersPanel tbody td:last-child{grid-column:2;grid-row:1 / span 3;align-self:center}
+  #ordersPanel tbody td button{min-height:40px;padding:8px 12px}
+  #orderHistoryRows tr{grid-template-columns:1fr auto}
+  #orderHistoryRows td:nth-child(1){grid-column:1}
+  #orderHistoryRows td:nth-child(2),#orderHistoryRows td:nth-child(3),#orderHistoryRows td:nth-child(4),#orderHistoryRows td:nth-child(5){grid-column:1/-1}
+  #orderHistoryRows td:last-child{grid-column:2;grid-row:1 / span 5}
+  #orderProductRows tr,#cartRows tr{grid-template-columns:1fr auto}
+  #orderProductRows td:nth-child(1),#cartRows td:nth-child(1){font-weight:800;color:var(--blue)}
+  #orderProductRows td:nth-child(2),#cartRows td:nth-child(2){grid-column:1/-1;color:#344054}
+  #orderProductRows td:nth-child(3),#cartRows td:nth-child(3){grid-column:1}
+  #orderProductRows td:nth-child(4),#cartRows td:nth-child(4){grid-column:2;grid-row:1 / span 3;align-self:center}
+  .qty-input{width:100px;min-height:44px;font-size:16px;padding:8px}
+  #newOrderSection{padding-top:14px;margin-top:14px}
+  #newOrderSection .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:0;z-index:15;background:#fff;padding:10px;border:1px solid var(--line);border-radius:12px;box-shadow:0 -5px 18px #10182812;margin:14px -3px 0}
+  #newOrderSection .actions button{width:100%;min-height:48px}
+  #saveOrder{grid-column:1/-1;order:-1}
+  #orderStatus{font-size:14px}
+  .order-detail{padding:12px}
+  .detail-head{align-items:flex-start;flex-direction:column}
+  .auth-overlay{padding:12px;align-items:center}
+  .auth-card{padding:20px 16px;border-radius:14px}
+  footer{line-height:1.5}
+}
+@media (max-width:380px){
+  .navtabs button{font-size:11px}
+  #newOrderSection .actions{grid-template-columns:1fr}
+  #saveOrder{grid-column:auto}
+}
+
+
+/* ===== Presentación tipo app móvil: tarjetas y navegación compacta ===== */
+@media (max-width:640px){
+  header{position:relative;gap:8px;padding:14px 14px}
+  .brand{font-size:17px}
+  .session-info{font-size:11px}
+  .wrap{max-width:520px;padding:0 12px;margin:14px auto 28px}
+  .navtabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 0}
+  .navtabs button{font-size:11px;line-height:1.2;min-height:48px;border-radius:12px;padding:8px 5px}
+  #queryPanel,#ordersPanel{padding:14px 12px}
+  #queryPanel .top,#ordersPanel>.top{align-items:flex-start;gap:10px}
+  #queryPanel h1,#ordersPanel h1{font-size:21px}
+  #queryPanel .stats{grid-template-columns:1fr 1fr!important}
+  #queryPanel .stats .stat:last-child{grid-column:1/-1}
+  #queryPanel .tablewrap,#ordersPanel .tablewrap{overflow:visible;border:0;background:transparent}
+  #queryPanel .price-table,#ordersPanel table{width:100%;min-width:0!important;border:0;border-collapse:separate;border-spacing:0}
+  #queryPanel .price-table thead,#ordersPanel table thead{display:none}
+  #queryPanel .price-table tbody,#ordersPanel table tbody{display:block;width:100%}
+  #queryPanel .price-table tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:#fff;border:1px solid #e5e9f0;border-radius:15px;padding:13px;margin:0 0 10px;box-shadow:0 3px 12px #1018280a}
+  #queryPanel .price-table tbody td{display:block;white-space:normal;border:0;padding:1px 0;min-width:0;overflow-wrap:anywhere;font-size:13px}
+  #queryPanel .price-table tbody td:nth-child(1){grid-column:1;font-size:14px;font-weight:800;color:#2457d6}
+  #queryPanel .price-table tbody td:nth-child(2){grid-column:1/-1;font-size:13px;color:#344054;line-height:1.4}
+  #queryPanel .price-table tbody td:nth-child(4){grid-column:2;grid-row:1;font-weight:800;font-size:15px;text-align:right;color:#137a4b}
+  #queryPanel .price-table tbody td:nth-child(n+3):not(:nth-child(4)){display:none}
+  #ordersPanel #orderProductRows tr,#ordersPanel #cartRows tr{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+  #ordersPanel #orderProductRows td:nth-child(1),#ordersPanel #cartRows td:nth-child(1){font-size:14px;font-weight:800;color:#2457d6}
+  #ordersPanel #orderProductRows td:nth-child(2),#ordersPanel #cartRows td:nth-child(2){grid-column:1/-1;line-height:1.4}
+  #ordersPanel #orderProductRows td:nth-child(3),#ordersPanel #cartRows td:nth-child(3){grid-column:1;align-self:center}
+  #ordersPanel #orderProductRows td:nth-child(4),#ordersPanel #cartRows td:nth-child(4){grid-column:2;grid-row:1 / span 3;align-self:center}
+  #ordersPanel #orderHistoryRows tr{padding:13px;border-radius:15px}
+  #newOrderSection .order-grid{gap:12px}
+  #newOrderSection h2{margin-top:14px}
+  #orderSearch,#priceSearch{border-radius:12px}
+  .stat{border-radius:13px;background:#fff}
+  .card{box-shadow:0 3px 14px #10182808}
+}
+
+
+
+/* ===== Corrección de ancho real en teléfonos Android/iOS ===== */
+@media screen and (max-width: 700px) {
+  html, body {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+  body { position: relative; }
+  header, main, .wrap, #importPanel, #queryPanel, #ordersPanel,
+  .layout, .layout > *, .card, .top, .navtabs, .searchbar,
+  .history-tools, .order-grid, .order-detail, #newOrderSection {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  header {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    padding: 14px 15px !important;
+    gap: 10px !important;
+  }
+  .brand, .brand small, .session-info, .session-info span {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+  }
+  .session-info { display:flex !important; flex-wrap:wrap !important; justify-content:space-between !important; }
+  .wrap {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 14px 0 28px !important;
+    padding: 0 12px !important;
+  }
+  .top { width:100% !important; align-items:flex-start !important; flex-wrap:wrap !important; }
+  .top > div { min-width:0 !important; max-width:100% !important; }
+  h1, .sub { max-width:100% !important; overflow-wrap:anywhere !important; }
+  .navtabs {
+    width:100% !important;
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    gap:6px !important;
+  }
+  .navtabs button { min-width:0 !important; width:100% !important; white-space:normal !important; overflow-wrap:anywhere !important; padding:9px 4px !important; }
+  #importPanel .layout { display:grid !important; grid-template-columns:minmax(0,1fr) !important; width:100% !important; gap:12px !important; }
+  #importPanel .layout > * { width:100% !important; min-width:0 !important; }
+  #importPanel .card, #queryPanel, #ordersPanel { width:100% !important; padding:13px !important; }
+  .stats { width:100% !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .stat { min-width:0 !important; overflow-wrap:anywhere !important; }
+  .field, .field > *, select, input, button { max-width:100% !important; }
+  .drop { width:100% !important; min-width:0 !important; }
+  /* Tablas anchas solo pueden desplazarse dentro de su propio contenedor. */
+  #importPanel .tablewrap, #queryPanel .tablewrap, #ordersPanel .tablewrap {
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    overflow-x:auto !important;
+    overscroll-behavior-x:contain;
+  }
+  #importPanel table { min-width:780px !important; }
+  #queryPanel .price-table { min-width:780px !important; }
+  #ordersPanel .tablewrap { overflow-x:hidden !important; }
+  #ordersPanel table, #ordersPanel table[style] {
+    width:100% !important; min-width:0 !important; table-layout:fixed !important;
+  }
+  #ordersPanel td, #ordersPanel th { white-space:normal !important; overflow-wrap:anywhere !important; }
+  .searchbar, .history-tools, .order-grid { width:100% !important; grid-template-columns:minmax(0,1fr) !important; }
+  .searchbar > *, .history-tools > *, .order-grid > * { min-width:0 !important; width:100% !important; }
+  #newOrderSection, #newOrderSection * { min-width:0; }
+}
+
+
+/* Ajuste final: catálogo de consulta sin desplazamiento horizontal en móvil */
+@media screen and (max-width:700px){
+  #queryPanel{width:100%!important;max-width:100%!important;overflow:hidden!important}
+  #queryPanel .tablewrap{width:100%!important;max-width:100%!important;min-width:0!important;overflow:visible!important;padding:0!important}
+  #queryPanel .price-table{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important;border:0!important}
+  #queryPanel .price-table thead{display:none!important}
+  #queryPanel .price-table tbody{display:block!important;width:100%!important;max-width:100%!important}
+  #queryPanel .price-table tbody tr{display:grid!important;width:100%!important;max-width:100%!important;min-width:0!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:start!important;gap:5px 10px!important;box-sizing:border-box!important;margin:0 0 9px!important;padding:12px!important;border:1px solid #e2e8f0!important;border-radius:13px!important;background:#fff!important}
+  #queryPanel .price-table tbody td{display:block!important;min-width:0!important;width:auto!important;max-width:100%!important;box-sizing:border-box!important;padding:0!important;border:0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}
+  #queryPanel .price-table tbody td:nth-child(1){grid-column:1!important;grid-row:1!important;font-size:14px!important;font-weight:800!important;color:#2457d6!important}
+  #queryPanel .price-table tbody td:nth-child(2){grid-column:1/-1!important;grid-row:2!important;font-size:13px!important;line-height:1.4!important;color:#344054!important}
+  #queryPanel .price-table tbody td:nth-child(4){grid-column:2!important;grid-row:1!important;justify-self:end!important;text-align:right!important;font-size:14px!important;font-weight:800!important;color:#087443!important;white-space:nowrap!important}
+  #queryPanel .price-table tbody td:nth-child(n+3):not(:nth-child(4)){display:none!important}
+  #queryPanel .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #queryPanel .stats .stat:last-child{grid-column:1/-1!important}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="authOverlay" class="auth-overlay">
+  <form id="loginForm" class="auth-card">
+    <div class="brand" style="color:#101828;margin-bottom:18px">PROVEEDORA OC</div>
+    <h1>Iniciar sesión</h1>
+    <p>Acceso administrativo al importador de listas de precios.</p>
+    <label for="loginEmail">CORREO ELECTRÓNICO</label>
+    <input id="loginEmail" type="email" autocomplete="username" required placeholder="correo@empresa.com">
+    <label for="loginPassword">CONTRASEÑA</label>
+    <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Tu contraseña">
+    <button id="loginBtn" type="submit">Entrar</button>
+    <div id="authMessage" class="auth-message" role="alert"></div>
+  </form>
+</div>
+
+
+<header><div class="brand">PROVEEDORA OC<small>Administración de compras · Importación de listas</small></div><div class="session-info"><span id="signedInEmail">Verificando sesión…</span><button id="logoutBtn" type="button" style="display:none">Cerrar sesión</button></div></header>
+
+<main class="wrap">
+
+  <div class="top"><div><h1>Importar lista de precios</h1><div class="sub">Carga, valida y revisa el catálogo antes de guardarlo.</div></div><span class="tag">Versión 3 · Categorías identificadas</span></div>
+
+  <div class="navtabs">
+    <button id="tabImport" class="active" type="button">Importar lista</button>
+    <button id="tabQuery" type="button">Consultar precios</button>
+    <button id="tabOrders" type="button">Órdenes de compra</button>
+  </div>
+  <div id="importPanel">
+  <div class="layout">
+
+    <aside class="card">
+
+      <h2>1. Datos de importación</h2>
+
+      <div class="field"><label for="supplier">PROVEEDOR</label><select id="supplier"><option value="BOLSAS TAURO">BOLSAS TAURO</option><option value="CONVERMEX">CONVERMEX</option></select></div>
+
+      <div class="field"><label for="effective">FECHA DE VIGENCIA</label><input id="effective" type="date" value="2026-09-07"></div>
+
+      <div class="field"><label>ARCHIVO EXCEL</label><div class="drop" id="drop"><div style="font-size:26px">⇧</div><strong>Seleccionar archivo .xlsx</strong><span>También puedes arrastrar el archivo aquí</span><input id="file" type="file" accept=".xlsx" hidden></div></div>
+
+      <div class="field"><label for="sheet">HOJA QUE SE IMPORTARÁ</label><input id="sheet" type="text" value="Lista de Precios SIN" readonly></div>
+
+      <div class="field" style="display:flex;align-items:center;gap:9px;margin-top:16px"><input id="makeCurrent" type="checkbox" checked style="width:17px;height:17px"><label for="makeCurrent" style="margin:0;color:var(--ink);font-size:13px">Marcar esta lista como vigente</label></div>
+      <div class="actions"><button id="readBtn" disabled>Leer archivo</button><button class="secondary" id="resetBtn">Limpiar</button></div>
+      <div class="actions"><button id="saveBtn" disabled>Guardar lista en Supabase</button></div>
+
+      <div class="note"><b>Reglas BOLSAS TAURO</b><br>• Solo se lee “Lista de Precios SIN”.<br>• Precio principal: primer “TOTAL NETO” (columna E).<br>• Cada fila de producto se conserva individualmente.<br>• Los encabezados de categoría se excluyen y se asignan como referencia.<br>• #DIV/0! y otros errores quedan en blanco.<br>• La segunda hoja no se importa.<br>• Solo se permiten archivos .xlsx.</div>
+
+      <div class="note"><b>Guardado</b><br>El archivo se subirá al bucket privado listas-precios. Los productos y precios se registrarán mediante la función transaccional de Supabase.</div>
+
+    </aside>
+
+    <section class="card">
+
+      <h2>2. Validación de productos</h2>
+
+      <div class="stats">
+
+        <div class="stat"><b id="count">0</b><span>Filas detectadas</span></div>
+
+        <div class="stat"><b id="codes">0</b><span>Códigos diferentes</span></div>
+
+        <div class="stat"><b id="dupes">0</b><span>Filas con código repetido</span></div>
+
+        <div class="stat"><b id="errors">0</b><span>Precios netos vacíos/error</span></div>
+
+      </div>
+
+      <div id="status" class="status"></div>
+
+      <div class="actions" style="margin:0 0 12px"><button class="secondary" id="csvBtn" disabled>Descargar vista previa CSV</button><button class="secondary" id="xlsxBtn" disabled>Descargar revisión Excel</button></div>
+
+      <div class="tablewrap"><table><thead><tr><th>Fila Excel</th><th>Código</th><th>Descripción original</th><th>Categoría</th><th>Total c/IVA</th><th>Descuento</th><th>TOTAL NETO</th><th>Tipo</th><th>Referencia REYMA</th><th>Neto REYMA</th><th>Incremento/decremento</th><th>Incremento %</th><th>Validación</th></tr></thead><tbody id="rows"><tr><td colspan="13" class="empty">Selecciona el Excel para mostrar la vista previa.</td></tr></tbody></table></div>
+
+      <footer>Los importes se muestran en MXN. La vista previa no modifica el archivo original ni la base de datos.</footer>
+
+    </section>
+
+  </div>
+  </div>
+  </div>
+
+  <section id="queryPanel" class="card panel-hidden">
+    <div class="top">
+      <div><h1>Consulta de precios</h1><div class="sub">Catálogo de BOLSAS TAURO guardado en Supabase.</div></div>
+      <span class="pill" id="queryCurrentBadge">Lista vigente</span>
+    </div>
+    <div class="searchbar">
+      <input id="priceSearch" type="text" placeholder="Buscar por código o descripción…">
+      <select id="priceListSelect"><option value="current">Lista vigente</option></select>
+      <button id="refreshPrices" type="button">Actualizar</button>
+    </div>
+    <div id="queryStatus" class="status"></div>
+    <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat"><b id="queryCount">0</b><span>Productos encontrados</span></div>
+      <div class="stat"><b id="queryListDate">—</b><span>Vigencia de la lista</span></div>
+      <div class="stat"><b id="queryListName">—</b><span>Archivo de origen</span></div>
+    </div>
+    <div class="tablewrap">
+      <table class="price-table">
+        <thead><tr>
+          <th>Código</th><th>Descripción</th><th>Categoría</th><th>Precio neto</th>
+          <th>Total c/IVA</th><th>Descuento</th><th>Tipo</th><th>Referencia REYMA</th>
+          <th>Neto REYMA</th><th>Diferencia</th><th>Diferencia %</th>
+        </tr></thead>
+        <tbody id="priceRows"><tr><td colspan="11" class="empty">Cargando catálogo…</td></tr></tbody>
+      </table>
+    </div>
+    <footer>Los precios se consultan desde product_prices y la lista seleccionada. Los códigos repetidos se muestran como renglones independientes.</footer>
+  </section>
+
+  <section id="ordersPanel" class="card panel-hidden">
+    <div class="top"><div><h1>Órdenes de compra</h1><div class="sub">Consulta órdenes guardadas. Las órdenes registradas son inalterables; cada compra adicional genera un folio nuevo.</div></div><button id="newOrderBtn" type="button">+ Nueva orden</button></div>
+    <div class="history-tools"><input id="orderHistorySearch" type="text" placeholder="Buscar por folio, proveedor o fecha…"><button id="refreshOrders" class="secondary" type="button">Actualizar órdenes</button></div>
+    <div id="historyStatus" class="status"></div>
+    <div class="tablewrap"><table style="min-width:850px"><thead><tr><th>Folio</th><th>Fecha</th><th>Proveedor</th><th>Estado</th><th>Creada</th><th></th></tr></thead><tbody id="orderHistoryRows"><tr><td colspan="6" class="empty">Cargando órdenes…</td></tr></tbody></table></div>
+    <section id="orderDetail" class="order-detail panel-hidden"></section>
+    <div id="newOrderSection" class="new-order-section panel-hidden">
+    <div class="top"><div><h2>Nueva orden de compra</h2><div class="sub">Prueba inicial con BOLSAS TAURO. La orden incluye únicamente códigos, descripciones y cantidades.</div></div><span class="pill" id="orderListBadge">Cargando lista…</span></div>
+    <div class="order-grid">
+      <div>
+        <div class="field"><label for="orderSearch">BUSCAR PRODUCTO POR CÓDIGO O DESCRIPCIÓN</label><input id="orderSearch" type="text" placeholder="Ej. BBR1525 o bolsa Reyma"></div>
+        <div class="tablewrap"><table style="min-width:650px"><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th><th></th></tr></thead><tbody id="orderProductRows"><tr><td colspan="4" class="empty">Cargando productos…</td></tr></tbody></table></div>
+      </div>
+      <div>
+        <div class="field"><label for="orderDate">FECHA DE ORDEN</label><input id="orderDate" type="date" style="width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:9px" /></div>
+        <div class="field"><label for="orderNotes">OBSERVACIONES</label><input id="orderNotes" type="text" placeholder="Notas para el proveedor…"></div>
+        <h2>Productos de la orden</h2>
+        <div class="tablewrap"><table style="min-width:650px"><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th><th></th></tr></thead><tbody id="cartRows"><tr><td colspan="4" class="empty">Agrega productos a la orden.</td></tr></tbody></table></div>
+        
+        <div class="actions"><button id="clearOrder" class="secondary" type="button">Vaciar orden</button><button id="saveOrder" type="button" disabled>Guardar orden en Supabase</button><button id="downloadOrder" type="button" disabled>Descargar orden CSV</button><button id="printOrder" type="button" disabled>Imprimir orden</button></div>
+        <div id="orderStatus" class="status"></div>
+      </div>
+    </div>
+    <footer>La orden se guarda como borrador en Supabase. El folio se genera automáticamente en la base de datos. Una vez guardada, no se modifica: cualquier producto adicional requiere una nueva orden.</footer>
+    </div>
+  </section>
+
+</main>
+
+<script>
+
+// Supabase Auth: acceso exclusivo para perfiles administradores activos.
+const SUPABASE_URL = 'https://lhhagvlsnhfxqtnwdvuq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_n9E-ZvdB_iqAX-41_N2VmA_TZa9j1M8';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+const authOverlay = document.getElementById('authOverlay');
+const loginForm = document.getElementById('loginForm');
+const authMessage = document.getElementById('authMessage');
+const loginBtn = document.getElementById('loginBtn');
+const signedInEmail = document.getElementById('signedInEmail');
+const logoutBtn = document.getElementById('logoutBtn');
+
+function showAuthMessage(message, type = 'err') {
+  authMessage.textContent = message;
+  authMessage.className = 'auth-message ' + type;
+}
+function showLoggedOut(message = '') {
+  authOverlay.style.display = 'flex';
+  signedInEmail.textContent = 'Sin sesión';
+  logoutBtn.style.display = 'none';
+  if (message) showAuthMessage(message);
+}
+async function validateAdminSession(session) {
+  if (!session || !session.user) {
+    showLoggedOut();
+    return false;
+  }
+
+  const { data: profile, error } = await supabaseClient
+    .from('profiles')
+    .select('role, active')
+    .eq('id', session.user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Error al consultar profiles:', error);
+    showLoggedOut('No se pudo verificar el perfil. Revisa que el usuario autenticado pueda consultar su registro en profiles. ' + error.message);
+    await supabaseClient.auth.signOut();
+    return false;
+  }
+
+  if (!profile || profile.role !== 'admin' || profile.active !== true) {
+    showLoggedOut('El usuario no tiene un perfil administrador activo.');
+    await supabaseClient.auth.signOut();
+    return false;
+  }
+
+  authOverlay.style.display = 'none';
+  signedInEmail.textContent = session.user.email || 'Sesión activa';
+  logoutBtn.style.display = 'inline-block';
+  return true;
+}
+
+loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'Verificando…';
+  authMessage.className = 'auth-message';
+
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    showAuthMessage('No se pudo iniciar sesión: ' + error.message);
+  } else {
+    const ok = await validateAdminSession(data.session);
+    if (ok) showAuthMessage('Sesión iniciada correctamente.', 'ok');
+  }
+
+  loginBtn.disabled = false;
+  loginBtn.textContent = 'Entrar';
+});
+
+logoutBtn.addEventListener('click', async () => {
+  const { error } = await supabaseClient.auth.signOut();
+  if (error) showAuthMessage('No se pudo cerrar la sesión: ' + error.message);
+  else {
+    document.getElementById('loginPassword').value = '';
+    showLoggedOut();
+  }
+});
+
+supabaseClient.auth.onAuthStateChange((_event, session) => {
+  // Evita encadenar llamadas de Auth dentro del callback síncrono.
+  if (!session) showLoggedOut();
+});
+
+(async function initializeAuth() {
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) {
+    showLoggedOut('No se pudo recuperar la sesión: ' + error.message);
+    return;
+  }
+  if (data.session) await validateAdminSession(data.session);
+  else showLoggedOut();
+})();
+
+
+const $=id=>document.getElementById(id);
+
+let selectedFile=null, products=[], workbook=null;
+
+const clean=v=>{
+
+  if(v===null||v===undefined) return null;
+
+  if(typeof v==='string'){
+
+    const s=v.trim();
+
+    if(!s || /^#(DIV\/0!|N\/A|VALUE!|REF!|NAME\?|NUM!|NULL!)/i.test(s)) return null;
+
+    return s;
+
+  }
+
+  if(typeof v==='number' && Number.isFinite(v)) return v;
+
+  if(v instanceof Date) return v;
+
+  return null;
+
+};
+
+const money=v=>v===null?'':Number(v).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:4});
+
+function status(msg,type='ok'){const e=$('status');e.textContent=msg;e.className='status '+type}
+
+function choose(f){if(!f)return;if(!/\.xlsx$/i.test(f.name)){status('El bucket está configurado para archivos .xlsx. Guarda el Excel en formato .xlsx y vuelve a seleccionarlo.','err');return}selectedFile=f;$('drop').querySelector('strong').textContent=f.name;$('readBtn').disabled=false;$('saveBtn').disabled=true}
+
+$('drop').addEventListener('click',()=>$('file').click());
+
+$('file').addEventListener('change',e=>choose(e.target.files[0]));
+
+$('drop').addEventListener('dragover',e=>{e.preventDefault();$('drop').style.borderColor='#2457d6'});
+
+$('drop').addEventListener('dragleave',()=>$('drop').style.borderColor='#98a2b3');
+
+$('drop').addEventListener('drop',e=>{e.preventDefault();$('drop').style.borderColor='#98a2b3';choose(e.dataTransfer.files[0])});
+
+function cell(row,col){return clean(row[col]);}
+
+$('readBtn').addEventListener('click',async()=>{
+
+ if(!selectedFile)return;
+
+ try{
+
+  const buf=await selectedFile.arrayBuffer();
+
+  workbook=XLSX.read(buf,{type:'array',cellDates:true});
+
+  const wanted=$('supplier').value==='BOLSAS TAURO'?'Lista de Precios SIN':workbook.SheetNames[0];
+
+  if(!workbook.Sheets[wanted]){status('No se encontró la hoja “'+wanted+'”. Hojas disponibles: '+workbook.SheetNames.join(', '),'err');return}
+
+  const ws=workbook.Sheets[wanted];
+
+  const matrix=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
+
+  // Formato REYMA: encabezados en fila 5, datos desde fila 7. Solo se procesa la primera hoja nombrada.
+
+  const headerIndex=matrix.findIndex(r=>String(r?.[0]??'').trim().toLowerCase()==='descripción' && String(r?.[4]??'').trim().toUpperCase()==='TOTAL NETO');
+
+  if(headerIndex<0){status('No se encontró la fila de encabezados esperada (Descripción / TOTAL NETO). No se importó nada.','err');return}
+
+  products=[];
+  let currentCategory='';
+  for(let i=headerIndex+1;i<matrix.length;i++){
+    const r=matrix[i]||[];
+    const desc=cell(r,0), sku=cell(r,1);
+    const descText=String(desc??'').trim().toUpperCase();
+    const skuText=String(sku??'').trim().toUpperCase();
+
+    // Fila de encabezados REYMA / CODIGO.
+    if(descText==='REYMA' && skuText==='CODIGO') continue;
+
+    // Separador de categoría: A="REYMA", B vacío y C contiene el nombre.
+    // Se asigna como referencia a los productos siguientes, sin crear producto.
+    if(descText==='REYMA' && !sku && cell(r,2)){
+      currentCategory=String(cell(r,2)).trim();
+      continue;
+    }
+
+    if(!desc&&!sku) continue;
+
+    const p={
+      row:i+1,
+      description:desc,
+      category:currentCategory,
+      sku:sku,
+      gross:cell(r,2),
+      discount:cell(r,3),
+      net:cell(r,4),
+      type:cell(r,5),
+      reyma:cell(r,6),
+      reymaNet:cell(r,8),
+      difference:cell(r,9),
+      percent:cell(r,10)
+    };
+    if(!p.description&&!p.sku)continue;
+    p.validation=[];
+    if(!p.sku)p.validation.push('Sin código');
+    if(!p.description)p.validation.push('Sin descripción');
+    if(p.net===null)p.validation.push('TOTAL NETO vacío/error');
+    products.push(p);
+  }
+
+  const freq={};products.forEach(p=>{if(p.sku)freq[String(p.sku).trim()]=(freq[String(p.sku).trim()]||0)+1});
+
+  products.forEach(p=>{if(p.sku&&freq[String(p.sku).trim()]>1)p.validation.push('Código repetido · conservar fila')});
+
+  const repeatedRows=products.filter(p=>p.sku&&freq[String(p.sku).trim()]>1).length;
+
+  $('count').textContent=products.length;
+
+  $('codes').textContent=new Set(products.filter(p=>p.sku).map(p=>String(p.sku).trim())).size;
+
+  $('dupes').textContent=repeatedRows;
+
+  $('errors').textContent=products.filter(p=>p.net===null).length;
+
+  $('sheet').value=wanted;
+
+  render();
+
+  $('csvBtn').disabled=products.length===0;$('xlsxBtn').disabled=products.length===0;
+
+  const valid=products.filter(p=>p.sku&&p.description&&p.net!==null).length;
+  $('saveBtn').disabled = valid===0 || valid!==products.length;
+  status(`Lectura terminada: ${products.length} filas de producto; ${valid} listas para revisión. ${valid===products.length?'Puedes guardar la lista.':'Corrige o revisa las filas con errores antes de guardar.'}`,valid===products.length?'ok':'warn');
+
+ }catch(e){status('No se pudo leer el archivo: '+e.message,'err')}
+
+});
+
+function render(){
+
+ const body=$('rows');body.innerHTML='';
+
+ if(!products.length){body.innerHTML='<tr><td colspan="13" class="empty">No se encontraron filas de productos.</td></tr>';return}
+
+ products.forEach(p=>{
+
+  const tr=document.createElement('tr');
+
+  const vals=[p.row,p.sku??'',p.description??'',p.category??'',money(p.gross),money(p.discount),money(p.net),p.type??'',p.reyma??'',money(p.reymaNet),money(p.difference),p.percent===null?'':(Number(p.percent)*100).toFixed(2)+'%',p.validation.length?p.validation.join(' · '):'Correcto'];
+
+  vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if([4,5,6,9,10,11].includes(i))td.className='num';if(i===12&&p.validation.length)td.style.color='#946200';tr.appendChild(td)});
+
+  body.appendChild(tr);
+
+ });
+
+}
+
+function exportRows(){return products.map(p=>({'Fila Excel':p.row,'Código':p.sku??'','Descripción':p.description??'','Categoría':p.category??'','Total c/IVA':p.gross??'','Descuento':p.discount??'','TOTAL NETO':p.net??'','Tipo':p.type??'','Referencia REYMA':p.reyma??'','Neto REYMA':p.reymaNet??'','Incremento/decremento':p.difference??'','Incremento %':p.percent===null?'':p.percent,'Validación':p.validation.join(' | ')}))}
+
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+$('csvBtn').addEventListener('click',()=>{const csv=XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(exportRows()));download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'vista_previa_bolsas_tauro.csv')});
+
+$('xlsxBtn').addEventListener('click',()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(exportRows()),'Vista previa');XLSX.writeFile(wb,'revision_bolsas_tauro.xlsx')});
+
+
+function numericOrNull(value){
+  if(value===null||value===undefined||value==='') return null;
+  if(typeof value==='number' && Number.isFinite(value)) return value;
+  const n=Number(String(value).replace(/[$,\s]/g,''));
+  return Number.isFinite(n)?n:null;
+}
+
+$('saveBtn').addEventListener('click', async()=>{
+  if(!selectedFile || !products.length) return;
+  const invalid=products.filter(p=>!p.sku || !p.description || numericOrNull(p.net)===null);
+  if(invalid.length){status(`No se puede guardar: hay ${invalid.length} filas sin código, descripción o TOTAL NETO válido.`, 'err');return;}
+
+  const sessionResult=await supabaseClient.auth.getSession();
+  const session=sessionResult.data?.session;
+  if(sessionResult.error || !session){status('La sesión expiró. Inicia sesión nuevamente.', 'err');showLoggedOut();return;}
+  const adminOk=await validateAdminSession(session);
+  if(!adminOk) return;
+
+  const supplierName=$('supplier').value;
+  const {data:supplier,error:supplierError}=await supabaseClient
+    .from('suppliers').select('id,name').eq('name',supplierName).eq('active',true).maybeSingle();
+  if(supplierError || !supplier){status('No se pudo identificar el proveedor: '+(supplierError?.message||'no existe o está inactivo'), 'err');return;}
+
+  const effectiveDate=$('effective').value;
+  if(!effectiveDate){status('Selecciona la fecha de vigencia.', 'err');return;}
+
+  const rows=products.map(p=>({
+    sku:String(p.sku).trim(),
+    description:String(p.description).trim(),
+    category:p.category||null,
+    unit_price:numericOrNull(p.net),
+    gross_price:numericOrNull(p.gross),
+    discount_amount:numericOrNull(p.discount),
+    product_type:p.type===null?null:String(p.type),
+    reyma_reference:p.reyma===null?null:String(p.reyma),
+    reyma_net_price:numericOrNull(p.reymaNet),
+    price_difference:numericOrNull(p.difference),
+    difference_percent:numericOrNull(p.percent),
+    source_row_number:p.row,
+    import_key:String(p.sku).trim().toUpperCase()+'|'+String(p.description).trim().toLowerCase()+'|'+p.row
+  }));
+
+  const originalText=$('saveBtn').textContent;
+  $('saveBtn').disabled=true;$('saveBtn').textContent='Subiendo y guardando…';
+  let uploadedPath=null;
+  try{
+    const safeName=selectedFile.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9._-]/g,'_');
+    uploadedPath=supplier.id+'/'+Date.now()+'_'+safeName;
+    const {error:uploadError}=await supabaseClient.storage.from('listas-precios').upload(uploadedPath,selectedFile,{
+      contentType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      cacheControl:'3600',upsert:false
+    });
+    if(uploadError) throw new Error('No se pudo subir el Excel: '+uploadError.message);
+
+    const {data:listId,error:rpcError}=await supabaseClient.rpc('import_price_list',{
+      p_supplier_id:supplier.id,
+      p_file_name:selectedFile.name,
+      p_file_path:uploadedPath,
+      p_file_format:'xlsx',
+      p_effective_from:effectiveDate,
+      p_source_sheet:$('sheet').value,
+      p_rows:rows,
+      p_make_current:$('makeCurrent').checked
+    });
+    if(rpcError) throw new Error('El archivo se subió, pero la base de datos rechazó la importación: '+rpcError.message);
+    status(`Importación completada. Se guardaron ${rows.length} renglones para ${supplierName}. ID de lista: ${listId}${$('makeCurrent').checked?' · Lista vigente':''}.`, 'ok');
+    $('saveBtn').textContent='Lista guardada';
+  }catch(err){
+    if(uploadedPath){
+      const {error:removeError}=await supabaseClient.storage.from('listas-precios').remove([uploadedPath]);
+      if(removeError) console.error('No se pudo retirar el archivo subido tras el error:',removeError);
+    }
+    status(err.message,'err');
+    $('saveBtn').disabled=false;$('saveBtn').textContent=originalText;
+  }
+});
+
+$('resetBtn').addEventListener('click',()=>{selectedFile=null;products=[];workbook=null;$('file').value='';$('drop').querySelector('strong').textContent='Seleccionar archivo .xlsx';$('readBtn').disabled=true;$('saveBtn').disabled=true;$('csvBtn').disabled=true;$('xlsxBtn').disabled=true;$('count').textContent='0';$('codes').textContent='0';$('dupes').textContent='0';$('errors').textContent='0';$('rows').innerHTML='<tr><td colspan="13" class="empty">Selecciona el Excel para mostrar la vista previa.</td></tr>';$('status').className='status'});
+
+
+// Funciones y navegación de consulta de precios.
+// Navegación entre importación y consulta.
+const importPanel = $('importPanel');
+const queryPanel = $('queryPanel');
+const ordersPanel = $('ordersPanel');
+$('tabImport').addEventListener('click', () => {
+  importPanel.classList.remove('panel-hidden');
+  queryPanel.classList.add('panel-hidden'); ordersPanel.classList.add('panel-hidden');
+  $('tabImport').classList.add('active'); $('tabQuery').classList.remove('active'); $('tabOrders').classList.remove('active');
+});
+$('tabQuery').addEventListener('click', async () => {
+  importPanel.classList.add('panel-hidden');
+  queryPanel.classList.remove('panel-hidden'); ordersPanel.classList.add('panel-hidden');
+  $('tabQuery').classList.add('active'); $('tabImport').classList.remove('active'); $('tabOrders').classList.remove('active');
+  await loadPriceLists();
+});
+$('tabOrders').addEventListener('click', async () => {
+  importPanel.classList.add('panel-hidden'); queryPanel.classList.add('panel-hidden'); ordersPanel.classList.remove('panel-hidden');
+  $('tabOrders').classList.add('active'); $('tabImport').classList.remove('active'); $('tabQuery').classList.remove('active');
+  $('newOrderSection').classList.add('panel-hidden'); $('orderDetail').classList.add('panel-hidden');
+  await loadOrderHistory();
+});
+$('refreshPrices').addEventListener('click', loadSelectedPrices);
+$('priceSearch').addEventListener('input', renderPriceRows);
+$('priceListSelect').addEventListener('change', loadSelectedPrices);
+
+let tauroSupplierId = null;
+let queryLists = [];
+let queryPrices = [];
+
+function queryStatus(message, type='ok') {
+  const el = $('queryStatus');
+  el.textContent = message;
+  el.className = 'status ' + type;
+}
+function fmtMoney(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toLocaleString('es-MX',{style:'currency',currency:'MXN'}) : '—';
+}
+function fmtDate(value) {
+  if (!value) return '—';
+  const d = new Date(value + 'T00:00:00');
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('es-MX');
+}
+async function getTauroSupplier() {
+  if (tauroSupplierId) return tauroSupplierId;
+  const {data,error} = await supabaseClient.from('suppliers')
+    .select('id').eq('name','BOLSAS TAURO').eq('active',true).maybeSingle();
+  if (error || !data) throw new Error('No se pudo localizar BOLSAS TAURO: ' + (error?.message || 'proveedor no encontrado'));
+  tauroSupplierId = data.id;
+  return tauroSupplierId;
+}
+async function loadPriceLists() {
+  try {
+    const sid = await getTauroSupplier();
+    const {data,error} = await supabaseClient.from('price_lists')
+      .select('id,file_name,effective_from,is_current,status,imported_count,uploaded_at')
+      .eq('supplier_id',sid).eq('status','processed')
+      .order('effective_from',{ascending:false});
+    if (error) throw error;
+    queryLists = data || [];
+    const select = $('priceListSelect');
+    const previous = select.value;
+    select.innerHTML = '';
+    const current = queryLists.find(x => x.is_current);
+    if (current) {
+      const opt=document.createElement('option'); opt.value=current.id;
+      opt.textContent='Vigente · '+fmtDate(current.effective_from)+' · '+current.file_name;
+      select.appendChild(opt);
+    }
+    queryLists.filter(x=>!x.is_current).forEach(x=>{
+      const opt=document.createElement('option'); opt.value=x.id;
+      opt.textContent=fmtDate(x.effective_from)+' · '+x.file_name;
+      select.appendChild(opt);
+    });
+    if (!select.options.length) {
+      select.innerHTML='<option value="">No hay listas procesadas</option>';
+      $('queryCurrentBadge').textContent='Sin lista vigente';
+      queryStatus('No se encontraron listas procesadas para BOLSAS TAURO.','warn');
+      $('priceRows').innerHTML='<tr><td colspan="11" class="empty">No hay listas para consultar.</td></tr>';
+      return;
+    }
+    if ([...select.options].some(o=>o.value===previous)) select.value=previous;
+    else if (current) select.value=current.id;
+    $('queryCurrentBadge').textContent=current?'Lista vigente: '+fmtDate(current.effective_from):'Sin lista vigente';
+    await loadSelectedPrices();
+  } catch (e) {
+    queryStatus('Error al cargar listas: '+e.message,'err');
+  }
+}
+async function loadSelectedPrices() {
+  const listId=$('priceListSelect').value;
+  if (!listId) return;
+  $('priceRows').innerHTML='<tr><td colspan="11" class="empty">Consultando Supabase…</td></tr>';
+  try {
+    const sid=await getTauroSupplier();
+    const list=queryLists.find(x=>x.id===listId);
+    const {data,error}=await supabaseClient.from('product_prices').select(`
+      id,price_list_id,unit_price,gross_price,discount_amount,product_type,reyma_reference,
+      reyma_net_price,price_difference,difference_percent,valid_from,
+      supplier_products!inner(id,supplier_sku,product_id,supplier_id,
+        products!inner(name,description,category)),
+      price_lists!inner(id,supplier_id,status)
+    `).eq('supplier_products.supplier_id',sid)
+      .eq('price_list_id',listId)
+      .eq('price_lists.supplier_id',sid)
+      .eq('price_lists.status','processed')
+      .order('id',{ascending:true});
+    if (error) throw error;
+    queryPrices=(data||[]).map(row=>{
+      const sp=row.supplier_products||{};
+      const product=sp.products||{};
+      return {
+        priceId:row.id, priceListId:row.price_list_id, supplierProductId:sp.id, productId:sp.product_id,
+        sku:sp.supplier_sku||'',
+        description:product.description||product.name||'',
+        category:product.category||'',
+        net:row.unit_price, gross:row.gross_price, discount:row.discount_amount,
+        type:row.product_type, reyma:row.reyma_reference, reymaNet:row.reyma_net_price,
+        difference:row.price_difference, percent:row.difference_percent
+      };
+    });
+    $('queryListDate').textContent=fmtDate(list?.effective_from);
+    $('queryListName').textContent=list?.file_name||'—';
+    $('queryCurrentBadge').textContent=list?.is_current?'Lista vigente':'Lista histórica';
+    queryStatus('Se cargaron '+queryPrices.length+' precios de BOLSAS TAURO.','ok');
+    renderPriceRows();
+  } catch(e) {
+    queryPrices=[];
+    $('priceRows').innerHTML='<tr><td colspan="11" class="empty">No se pudo consultar el catálogo.</td></tr>';
+    queryStatus('Error al consultar precios: '+e.message,'err');
+  }
+}
+function renderPriceRows() {
+  const term=$('priceSearch').value.trim().toLocaleLowerCase('es-MX');
+  const filtered=queryPrices.filter(p=>
+    String(p.sku).toLocaleLowerCase('es-MX').includes(term) ||
+    String(p.description).toLocaleLowerCase('es-MX').includes(term) ||
+    String(p.category).toLocaleLowerCase('es-MX').includes(term)
+  );
+  $('queryCount').textContent=filtered.length;
+  const body=$('priceRows'); body.innerHTML='';
+  if (!filtered.length) {
+    body.innerHTML='<tr><td colspan="11" class="empty">No hay productos que coincidan con la búsqueda.</td></tr>';
+    return;
+  }
+  filtered.forEach(p=>{
+    const tr=document.createElement('tr');
+    const values=[p.sku,p.description,p.category,fmtMoney(p.net),fmtMoney(p.gross),
+      fmtMoney(p.discount),p.type||'—',p.reyma||'—',fmtMoney(p.reymaNet),
+      fmtMoney(p.difference),p.percent===null||p.percent===undefined?'—':(Number(p.percent)*100).toFixed(2)+'%'];
+    values.forEach((v,i)=>{
+      const td=document.createElement('td'); td.textContent=v;
+      if(i>=3 && i!==6 && i!==7) td.className='num';
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+
+
+// Constructor de orden de compra (borrador local; no escribe en la base de datos).
+let orderCart = [];
+$('orderDate').value = new Date().toISOString().slice(0,10);
+function orderMoney(n){return Number(n||0).toLocaleString('es-MX',{style:'currency',currency:'MXN'});}
+function renderOrderProducts(){
+  const body=$('orderProductRows'); if(!queryPrices.length){body.innerHTML='<tr><td colspan="4" class="empty">No hay productos cargados. Actualiza la lista vigente.</td></tr>';return;}
+  const term=$('orderSearch').value.trim().toLocaleLowerCase('es-MX');
+  const filtered=queryPrices.filter(p=>String(p.sku).toLocaleLowerCase('es-MX').includes(term)||String(p.description).toLocaleLowerCase('es-MX').includes(term));
+  body.innerHTML='';
+  if(!filtered.length){body.innerHTML='<tr><td colspan="4" class="empty">No se encontraron productos.</td></tr>';return;}
+  filtered.forEach((p,i)=>{const tr=document.createElement('tr');
+    [p.sku,p.description].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+    const q=document.createElement('td');const inp=document.createElement('input');inp.className='qty-input';inp.type='number';inp.min='1';inp.step='1';inp.value='1';inp.id='oq_'+i;q.appendChild(inp);tr.appendChild(q);
+    const a=document.createElement('td');const b=document.createElement('button');b.type='button';b.textContent='Agregar';b.addEventListener('click',()=>{const qty=Math.max(1,Math.floor(Number(inp.value)||1));const key=p.priceId||[p.sku,p.description].join('|');const existing=orderCart.find(x=>x.key===key);if(existing)existing.qty+=qty;else orderCart.push({...p,key,qty});renderOrderCart();});a.appendChild(b);tr.appendChild(a);body.appendChild(tr);
+  });
+}
+function renderOrderCart(){
+ const body=$('cartRows');body.innerHTML='';
+ if(!orderCart.length)body.innerHTML='<tr><td colspan="4" class="empty">Agrega productos a la orden.</td></tr>';
+ orderCart.forEach((p,i)=>{const tr=document.createElement('tr');
+   [p.sku,p.description].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+   const q=document.createElement('td');const inp=document.createElement('input');inp.className='qty-input';inp.type='number';inp.min='1';inp.step='1';inp.value=p.qty;inp.addEventListener('change',()=>{p.qty=Math.max(1,Math.floor(Number(inp.value)||1));renderOrderCart();});q.appendChild(inp);tr.appendChild(q);
+   const act=document.createElement('td');const rm=document.createElement('button');rm.className='secondary';rm.type='button';rm.textContent='Quitar';rm.addEventListener('click',()=>{orderCart.splice(i,1);renderOrderCart();});act.appendChild(rm);tr.appendChild(act);body.appendChild(tr);
+ });
+ $('downloadOrder').disabled=!orderCart.length;$('printOrder').disabled=!orderCart.length;$('saveOrder').disabled=!orderCart.length;if(!orderCart.length)$('saveOrder').textContent='Guardar orden en Supabase';
+ $('orderListBadge').textContent=$('queryListDate').textContent==='—'?'Lista no cargada':'Lista: '+$('queryListDate').textContent;
+}
+$('orderSearch').addEventListener('input',renderOrderProducts);
+$('clearOrder').addEventListener('click',()=>{orderCart=[];renderOrderCart();});
+
+$('saveOrder').addEventListener('click', async()=>{
+  const btn=$('saveOrder');
+  if(!orderCart.length){orderStatus('Agrega al menos un producto.','warn');return;}
+  if(!queryPrices.length){orderStatus('No hay precios cargados para la lista seleccionada.','err');return;}
+  const orderDate=$('orderDate').value;
+  if(!orderDate){orderStatus('Selecciona la fecha de la orden.','err');return;}
+  if(orderCart.some(p=>!Number.isFinite(Number(p.qty)) || Number(p.qty)<=0)){
+    orderStatus('Todas las cantidades deben ser mayores que cero.','err');return;
+  }
+  const sessionResult=await supabaseClient.auth.getSession();
+  const session=sessionResult.data?.session;
+  if(sessionResult.error || !session){orderStatus('La sesión expiró. Inicia sesión nuevamente.','err');showLoggedOut();return;}
+  const selectedListId=$('priceListSelect').value;
+  const list=queryLists.find(x=>x.id===selectedListId);
+  if(!list){orderStatus('No se pudo identificar la lista de precios seleccionada. Actualiza la consulta.','err');return;}
+
+  const supplierId=await getTauroSupplier();
+  const originalText=btn.textContent;
+  btn.disabled=true;btn.textContent='Guardando…';
+  let createdOrderId=null;
+  try{
+    const {data:order,error:orderError}=await supabaseClient.from('purchase_orders').insert({
+      supplier_id:supplierId,
+      price_list_id:selectedListId,
+      order_date:orderDate,
+      status:'draft',
+      observations:$('orderNotes').value.trim()||null,
+      subtotal:0,
+      tax_difference:0,
+      total:0,
+      created_by:session.user.id
+    }).select('id,order_number').single();
+    if(orderError)throw orderError;
+    createdOrderId=order.id;
+
+    const items=orderCart.map(p=>({
+      order_id:createdOrderId,
+      supplier_product_id:p.supplierProductId||null,
+      product_code:p.sku||null,
+      description:p.description,
+      quantity:Number(p.qty),
+      unit_price:null,
+      gross_price:null,
+      line_total:null
+    }));
+    const {error:itemError}=await supabaseClient.from('purchase_order_items').insert(items);
+    if(itemError)throw itemError;
+
+    orderStatus('Orden guardada correctamente. Folio: '+order.order_number+'. Se guardaron '+items.length+' partidas.','ok');
+    btn.textContent='Orden guardada · Folio '+order.order_number;
+    btn.disabled=true;
+    $('newOrderSection').classList.add('panel-hidden');
+    await loadOrderHistory();
+  }catch(err){
+    if(createdOrderId){
+      const {error:cleanupError}=await supabaseClient.from('purchase_orders').delete().eq('id',createdOrderId);
+      if(cleanupError)console.error('No se pudo revertir la orden incompleta:',cleanupError);
+    }
+    orderStatus('No se pudo guardar la orden: '+(err.message||String(err)), 'err');
+    btn.disabled=false;btn.textContent=originalText;
+  }
+});
+function orderStatus(message,type='ok'){
+  const el=$('orderStatus');el.textContent=message;el.className='status '+type;
+}
+
+function historyStatus(message,type='ok'){
+  const el=$('historyStatus');el.textContent=message;el.className='status '+type;
+}
+let savedOrders=[];
+async function loadOrderHistory(){
+  $('orderHistoryRows').innerHTML='<tr><td colspan="6" class="empty">Consultando Supabase…</td></tr>';
+  try{
+    const {data,error}=await supabaseClient.from('purchase_orders').select(`
+      id,order_number,order_date,status,created_at,observations,
+      suppliers!inner(name)
+    `).order('created_at',{ascending:false});
+    if(error)throw error;
+    savedOrders=(data||[]).map(o=>({...o, supplierName:o.suppliers?.name||'—'}));
+    renderOrderHistory();
+    historyStatus('Se encontraron '+savedOrders.length+' órdenes de compra.','ok');
+  }catch(e){
+    $('orderHistoryRows').innerHTML='<tr><td colspan="6" class="empty">No se pudieron cargar las órdenes.</td></tr>';
+    historyStatus('Error al consultar órdenes: '+e.message,'err');
+  }
+}
+function renderOrderHistory(){
+  const term=$('orderHistorySearch').value.trim().toLocaleLowerCase('es-MX');
+  const filtered=savedOrders.filter(o=>String(o.order_number).includes(term)||String(o.supplierName).toLocaleLowerCase('es-MX').includes(term)||String(o.order_date).includes(term));
+  const body=$('orderHistoryRows');body.innerHTML='';
+  if(!filtered.length){body.innerHTML='<tr><td colspan="6" class="empty">No hay órdenes que coincidan con la búsqueda.</td></tr>';return;}
+  filtered.forEach(o=>{
+    const tr=document.createElement('tr');
+    [o.order_number,fmtDate(o.order_date),o.supplierName,o.status==='draft'?'Borrador':o.status,new Date(o.created_at).toLocaleString('es-MX')].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+    const action=document.createElement('td');const btn=document.createElement('button');btn.type='button';btn.className='history-action';btn.textContent='Ver detalle';btn.addEventListener('click',()=>showOrderDetail(o.id));action.appendChild(btn);tr.appendChild(action);body.appendChild(tr);
+  });
+}
+async function showOrderDetail(orderId){
+  const panel=$('orderDetail');panel.classList.remove('panel-hidden');panel.innerHTML='<div class="empty">Cargando detalle…</div>';
+  try{
+    const order=savedOrders.find(o=>o.id===orderId);if(!order)throw new Error('No se encontró la orden.');
+    const {data:items,error}=await supabaseClient.from('purchase_order_items').select('product_code,description,quantity').eq('order_id',orderId).order('created_at');
+    if(error)throw error;
+    const safe=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+    const rows=(items||[]).map(i=>`<tr><td>${safe(i.product_code||'')}</td><td>${safe(i.description)}</td><td>${Number(i.quantity)}</td></tr>`).join('');
+    panel.innerHTML=`<div class="detail-head"><div><h2>Orden de compra · Folio ${safe(order.order_number)}</h2><div class="sub">${safe(order.supplierName)} · ${fmtDate(order.order_date)} · ${safe(order.status)}</div></div><div class="actions"><button id="printSavedOrder" type="button">Imprimir orden</button><button id="closeOrderDetail" class="secondary" type="button">Cerrar detalle</button></div></div><div class="tablewrap"><table style="min-width:560px"><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty">Esta orden no tiene partidas.</td></tr>'}</tbody></table></div><p><b>Observaciones:</b> ${safe(order.observations||'—')}</p><footer>Esta orden es de solo consulta. Para agregar productos, crea una nueva orden.</footer>`;
+    $('closeOrderDetail').addEventListener('click',()=>panel.classList.add('panel-hidden'));
+    $('printSavedOrder').addEventListener('click',()=>printSavedOrder(order,items||[]));
+  }catch(e){panel.innerHTML='<div class="status err">No se pudo abrir el detalle: '+String(e.message||e).replace(/[<>&]/g,'')+'</div>';}
+}
+function printSavedOrder(order,items){
+  const safe=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+  const rows=items.map(i=>`<tr><td>${safe(i.product_code)}</td><td>${safe(i.description)}</td><td>${Number(i.quantity)}</td></tr>`).join('');
+  const w=window.open('','_blank');if(!w)return;
+  w.document.write(`<html><head><title>Orden ${safe(order.order_number)}</title><style>body{font:14px Arial;padding:28px;color:#172033}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #ccc;padding:8px;text-align:left}h1{margin-bottom:4px}</style></head><body><h1>PROVEEDORA OC</h1><h2>Orden de compra · Folio ${safe(order.order_number)}</h2><p>Proveedor: ${safe(order.supplierName)}<br>Fecha: ${fmtDate(order.order_date)}<br>Estado: ${safe(order.status)}</p><p>Observaciones: ${safe(order.observations||'—')}</p><table><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th></tr></thead><tbody>${rows}</tbody></table></body></html>`);w.document.close();w.print();
+}
+$('refreshOrders').addEventListener('click',loadOrderHistory);
+$('orderHistorySearch').addEventListener('input',renderOrderHistory);
+$('newOrderBtn').addEventListener('click',async()=>{
+  $('orderDetail').classList.add('panel-hidden');$('newOrderSection').classList.remove('panel-hidden');
+  orderCart=[];$('orderNotes').value='';$('orderDate').value=new Date().toISOString().slice(0,10);$('orderStatus').className='status';
+  await loadPriceLists();renderOrderProducts();renderOrderCart();
+  $('newOrderSection').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+$('downloadOrder').addEventListener('click',()=>{
+  const rows=orderCart.map(p=>({'Proveedor':'BOLSAS TAURO','Fecha':$('orderDate').value,'Código':p.sku,'Descripción':p.description,'Cantidad':p.qty,'Observaciones':$('orderNotes').value}));
+  const csv=XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(rows));
+  download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'orden_compra_bolsas_tauro.csv');
+});
+$('printOrder').addEventListener('click',()=>{
+  const esc=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+  const lines=orderCart.map(p=>`<tr><td>${esc(p.sku)}</td><td>${esc(p.description)}</td><td>${Number(p.qty)}</td></tr>`).join('');
+  const w=window.open('','_blank');if(!w)return;
+  w.document.write(`<html><head><title>Orden de compra - BOLSAS TAURO</title><style>body{font:14px Arial;padding:24px}table{width:100%;border-collapse:collapse;margin-top:18px}th,td{border:1px solid #ccc;padding:8px;text-align:left}</style></head><body><h1>PROVEEDORA OC</h1><h2>Orden de compra · BOLSAS TAURO</h2><p>Fecha: ${esc($('orderDate').value)}</p><p>Observaciones: ${esc($('orderNotes').value||'—')}</p><table><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th></tr></thead><tbody>${lines}</tbody></table></body></html>`);w.document.close();w.print();
+});
+
+
+</script>
+
+</body>
+
+</html>
